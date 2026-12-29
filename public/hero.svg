@@ -1,0 +1,36 @@
+<svg class="hero" viewBox="0 0 520 330" aria-hidden="true" fill="none">
+  <!-- computer -->
+  <path d="M196 262h108l12 30H184z" fill="#c9bda3"/>
+  <rect x="70" y="18" width="360" height="248" rx="20" fill="#e9dfc8"/>
+  <path d="M70 226h360v20a20 20 0 0 1-20 20H90a20 20 0 0 1-20-20z" fill="#d6cab0"/>
+  <rect x="92" y="38" width="316" height="180" rx="14" fill="#0a171e"/>
+  <rect x="98" y="44" width="304" height="168" rx="10" fill="#0f2a35"/>
+  <circle cx="398" cy="246" r="5" fill="#5fd0b0"/>
+  <path d="M100 242h44M100 250h44" stroke="#a89c82" stroke-width="3" stroke-linecap="round"/>
+  <rect x="280" y="241" width="86" height="8" rx="2" fill="#8b8069"/>
+  <!-- keyboard -->
+  <path d="M118 290h264l24 32H94z" fill="#e9dfc8"/>
+  <path d="M94 322h312v6H94z" fill="#b7ab91"/>
+  <path d="M132 298h236M127 306h246" stroke="#8b8069" stroke-width="5" stroke-dasharray="13 4"/>
+  <path d="M122 314h40M172 314h156M338 314h40" stroke="#8b8069" stroke-width="5"/>
+  <!-- commit graph: leaves the screen and runs off the page -->
+  <g stroke-width="5" stroke-linecap="round">
+    <path d="M118 150H520" stroke="#f4694c"/>
+    <path d="M160 150c28 0 22-52 50-52h92c28 0 22 52 50 52" stroke="#f2b33d"/>
+    <path d="M226 98c22 0 16-32 38-32h180c26 0 18 26 40 26h36" stroke="#6bb7e8"/>
+    <path d="M206 150c22 0 18 40 40 40h208c26 0 24-12 66-12" stroke="#5fd0b0"/>
+  </g>
+  <g fill="#0f2a35" stroke-width="5">
+    <g stroke="#f4694c"><circle cx="124" cy="150" r="9"/><circle cx="182" cy="150" r="9"/><circle cx="286" cy="150" r="9"/><circle cx="356" cy="150" r="9"/></g>
+    <g stroke="#f2b33d"><circle cx="222" cy="98" r="9"/><circle cx="292" cy="98" r="9"/></g>
+    <g stroke="#6bb7e8"><circle cx="284" cy="66" r="9"/><circle cx="350" cy="66" r="9"/></g>
+    <g stroke="#5fd0b0"><circle cx="260" cy="190" r="9"/><circle cx="330" cy="190" r="9"/></g>
+  </g>
+  <g fill="#11242e" stroke-width="5">
+    <circle class="head" cx="474" cy="150" r="12" stroke="#f4694c" fill="#f4694c"/>
+    <circle cx="486" cy="92" r="9" stroke="#6bb7e8"/><circle cx="466" cy="189" r="9" stroke="#5fd0b0"/>
+  </g>
+  <!-- prompt -->
+  <path d="M116 184l10 8-10 8" stroke="#e9dfc8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="cursor" d="M136 200h16" stroke="#e9dfc8" stroke-width="4"/>
+</svg>

@@ -1,0 +1,102 @@
+#!/usr/bin/env php
+<?php
+// SessionRack. Copyright (C) 2026 kaios. SPDX-License-Identifier: GPL-3.0-or-later
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+require __DIR__ . '/../lib.php';
+
+function fail(string $message): never
+{
+    fwrite(STDERR, $message . "\n");
+    exit(1);
+}
+
+function ask_password(string $prompt): string
+{
+    $tty = stream_isatty(STDIN);
+    if ($tty) {
+        fwrite(STDERR, $prompt);
+        shell_exec('stty -echo < /dev/tty');
+    }
+    $line = fgets(STDIN);
+    if ($tty) {
+        shell_exec('stty echo < /dev/tty');
+        fwrite(STDERR, "\n");
+    }
+    return rtrim((string) $line, "\r\n");
+}
+
+if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+    fail("Don't run this as root, or the web server won't be able to open the database.\nRun it as the web server's user: sudo -u www-data php bin/sessionrack ...");
+}
+
+/** Asks for a password twice. Blank means the account has none. */
+function choose_password(): string
+{
+    $password = ask_password('Password (12 characters or more, blank for none): ');
+    if ($password === '') {
+        fwrite(STDERR, "No password: anyone who can reach this site can use this account.\n");
+        return '';
+    }
+    if ($problem = password_problem($password)) {
+        fail($problem);
+    }
+    if (stream_isatty(STDIN) && ask_password('Same password again: ') !== $password) {
+        fail("Those didn't match. Nothing changed.");
+    }
+    return $password;
+}
+
+function find_user(string $name): array
+{
+    return run('SELECT * FROM users WHERE name = ?', [$name])->fetch() ?: fail("There is no account called \"$name\".");
+}
+
+try {
+    $name = $argv[2] ?? '';
+    switch ($argv[1] ?? '') {
+        case 'add':
+            if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/', $name)) {
+                fail('Add a username made of letters, numbers, dots, dashes or underscores.');
+            }
+            if (run('SELECT 1 FROM users WHERE name = ?', [$name])->fetchColumn()) {
+                fail("There is already an account called \"$name\".");
+            }
+            $password = choose_password();
+            run('INSERT INTO users (name) VALUES (?)', [$name]);
+            set_password((int) db()->lastInsertId(), $password);
+            echo "Added $name.\n";
+            break;
+
+        case 'password':
+            $user = find_user($name);
+            set_password($user['id'], choose_password());
+            run('DELETE FROM failures');
+            echo "Changed. {$user['name']} is now logged out everywhere.\n";
+            break;
+
+        case 'delete':
+            $user = find_user($name);
+            $count = run('SELECT COUNT(*) FROM sessions WHERE user_id = ?', [$user['id']])->fetchColumn();
+            fwrite(STDERR, "This deletes {$user['name']} and their $count saved sessions. Type the username to confirm: ");
+            if (trim((string) fgets(STDIN)) !== $user['name']) {
+                fail('Nothing deleted.');
+            }
+            run('DELETE FROM users WHERE id = ?', [$user['id']]);
+            echo "Deleted {$user['name']}.\n";
+            break;
+
+        case 'list':
+            foreach (run('SELECT name, password_hash IS NULL AS open FROM users ORDER BY name') as $user) {
+                echo $user['name'], $user['open'] ? '  (no password)' : '', "\n";
+            }
+            break;
+
+        default:
+            fail("Usage: php bin/sessionrack <command>\n  add <name>       Make an account\n  password <name>  Change or remove a password\n  delete <name>    Delete an account and its sessions\n  list             Show all accounts");
+    }
+} catch (Throwable $e) {
+    fail($e->getMessage());
+}
