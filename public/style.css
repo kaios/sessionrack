@@ -83,9 +83,29 @@ footer small { margin-left: auto; }
 #account h3 { margin: 28px 0 6px; font-size: 1rem; }
 #account pre { user-select: all; overflow-wrap: anywhere; }
 #account .actions { margin-top: 20px; }
-.offscreen { position: fixed; opacity: 0; }
+.offscreen { position: fixed; opacity: 0; pointer-events: none; }
 
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+[hidden] { display: none !important; }
+.under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px; margin-top: 8px; }
+#search #status { margin: 0; }
+#whose { display: flex; gap: 16px; border: 0; margin: 0; padding: 0; }
+#whose label, .check { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: .9rem; }
+input[type=radio], input[type=checkbox] { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--amber); }
+textarea { width: 100%; padding: 10px 14px; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+textarea::placeholder { color: #8299a3; }
+#edit { max-height: calc(100% - 24px); }
+#edit .hint { margin: 4px 0 16px; font-size: .85rem; }
+#edit .check { margin-bottom: 20px; }
+#edit .check input { margin: 0; }
+.shared { margin: 4px 0 0; font-size: .85rem; color: var(--dim); }
+.month li:has(details) { align-items: start; }
+.month li:has(details)::before { top: 28px; }
+details { margin-top: 6px; font-size: .9rem; }
+summary { cursor: pointer; width: fit-content; }
+summary span { color: var(--dim); margin-left: 8px; }
+details p { margin: 6px 0 4px; padding-left: 16px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; }
 
 @media (prefers-reduced-motion: no-preference) {
   .cursor { animation: blink 1.2s steps(2, jump-none) infinite; }

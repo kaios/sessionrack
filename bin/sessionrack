@@ -80,7 +80,7 @@ try {
         case 'delete':
             $user = find_user($name);
             $count = run('SELECT COUNT(*) FROM sessions WHERE user_id = ?', [$user['id']])->fetchColumn();
-            fwrite(STDERR, "This deletes {$user['name']} and their $count saved sessions. Type the username to confirm: ");
+            fwrite(STDERR, "This deletes {$user['name']} and their $count saved sessions, including any they shared. Type the username to confirm: ");
             if (trim((string) fgets(STDIN)) !== $user['name']) {
                 fail('Nothing deleted.');
             }

@@ -63,7 +63,28 @@ function db(): PDO
         );
         CREATE TABLE IF NOT EXISTS failures (address TEXT NOT NULL, name TEXT NOT NULL, at INTEGER NOT NULL);
     ");
+    upgrade($db);
     return $db;
+}
+
+/** Brings a database made by an earlier version up to date. */
+function upgrade(PDO $db): void
+{
+    $version = fn(): int => (int) $db->query('PRAGMA user_version')->fetchColumn();
+    if ($version() >= 1) {
+        return;
+    }
+    $db->exec('BEGIN IMMEDIATE');
+    if ($version() < 1) {   // another request may have got here first
+        $db->exec("
+            ALTER TABLE sessions ADD COLUMN shared INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE sessions ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+            ALTER TABLE sessions ADD COLUMN notes_by TEXT NOT NULL DEFAULT '';
+            ALTER TABLE sessions ADD COLUMN notes_at INTEGER NOT NULL DEFAULT 0;
+            PRAGMA user_version = 1;
+        ");
+    }
+    $db->exec('COMMIT');
 }
 
 function run(string $sql, array $args = []): PDOStatement
@@ -128,7 +149,7 @@ function json_body(): array
     if (!str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
         reply(415, ['error' => 'Send JSON.']);
     }
-    $body = json_decode((string) file_get_contents('php://input', false, null, 0, 65536), true);
+    $body = json_decode((string) file_get_contents('php://input', false, null, 0, 262144), true);
     return is_array($body) ? $body : [];
 }
 
@@ -247,6 +268,14 @@ function clean(mixed $value, int $max): string
     $text = is_string($value) ? preg_replace('/[\s\p{C}]+/u', ' ', $value) : null;
     $text = trim($text ?? '');
     return strlen($text) <= $max ? $text : '';
+}
+
+/** Text that may have several lines, or null if it is not valid. */
+function clean_notes(mixed $value): ?string
+{
+    $text = is_string($value) ? preg_replace(['/\r\n?/', '/[^\P{C}\n\t]+/u'], ["\n", ''], $value) : null;
+    $text = $text === null ? null : trim($text);
+    return $text !== null && strlen($text) <= 20000 ? $text : null;
 }
 
 /** Pulls the session ID out of whatever was pasted: an ID or a whole command. */

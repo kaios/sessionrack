@@ -61,7 +61,15 @@ $unencrypted = !is_https() && !in_array(request_host(), ['localhost', '127.0.0.1
       <label for="q">Search</label>
       <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
              placeholder="Name, folder, session ID, date or time">
-      <p id="status" role="status"></p>
+      <div class="under">
+        <p id="status" role="status"></p>
+        <fieldset id="whose" hidden>
+          <legend class="offscreen">Show</legend>
+          <label><input type="radio" name="whose" value="all" checked> Everything</label>
+          <label><input type="radio" name="whose" value="mine"> Mine</label>
+          <label><input type="radio" name="whose" value="shared"> Shared</label>
+        </fieldset>
+      </div>
     </form>
 <?php elseif ($view === 'login'): ?>
     <form id="login" method="post" action="./">
@@ -141,12 +149,18 @@ $unencrypted = !is_https() && !in_array(request_host(), ['localhost', '127.0.0.1
 <dialog id="edit" aria-labelledby="edit-heading">
   <form id="edit-form">
     <h2 id="edit-heading">Edit session</h2>
+    <div id="owner-only">
     <label for="edit-title">Name</label>
     <input id="edit-title" maxlength="200" required autocomplete="off">
     <label for="edit-session">Session ID or resume command</label>
     <input id="edit-session" class="mono" required autocomplete="off" spellcheck="false">
     <label for="edit-folder">Project folder (optional)</label>
     <input id="edit-folder" class="mono" maxlength="1000" autocomplete="off" spellcheck="false">
+    </div>
+    <label for="edit-notes">Handoff notes</label>
+    <textarea id="edit-notes" rows="6" maxlength="20000" placeholder="What's done, what's left, and where the code is"></textarea>
+    <p class="hint">Don't put passwords or keys here.</p>
+    <label class="check" id="share-row"><input id="edit-shared" type="checkbox"> Share with everyone who has an account here</label>
     <p id="edit-error" role="alert"></p>
     <div class="actions">
       <button id="edit-cancel" type="button">Cancel</button>

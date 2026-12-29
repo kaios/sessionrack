@@ -37,7 +37,7 @@ function describe(s) {
   s.time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   s.day = d.getDate();
   s.when = ` ${d.getFullYear()}-${md} ${md} ${s.time} ${en({ weekday: 'long' })} ${s.month} ${en({ hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ')}`.toLowerCase();
-  s.text = `${s.title}\n${s.folder}`.toLowerCase();
+  s.text = `${s.title}\n${s.folder}\n${s.notes}\n${s.owner}`.toLowerCase();
   return s;
 }
 
@@ -64,22 +64,40 @@ function button(label, about, onclick, className = '') {
   return node;
 }
 
+function notes(s, words) {
+  const when = new Date(s.notes_at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const lower = s.notes.toLowerCase();
+  return el('details', { open: words.some((w) => lower.includes(w)) },
+    el('summary', {}, 'Handoff notes', el('span', {}, `${s.notes_by}, ${when}`)),
+    el('p', {}, ...highlighted(s.notes, words)));
+}
+
+function sharing(s) {
+  if (!s.shared) return [];
+  return [el('p', { className: 'shared' }, s.mine ? 'Shared by you'
+    : `Shared by ${s.owner}. The command only works on the computer the session ran on.`)];
+}
+
 function row(s, words, newId) {
   return el('li', { className: s.id === newId ? 'new' : '' },
     el('div', {},
       el('h3', {}, ...highlighted(s.title, words)),
-      el('code', {}, ...highlighted(s.command, words.filter((w) => w.length > 3)))),
+      el('code', {}, ...highlighted(s.command, words.filter((w) => w.length > 3))),
+      ...sharing(s),
+      ...(s.notes ? [notes(s, words)] : [])),
     el('time', {}, s.date, el('span', {}, s.time)),
     el('div', { className: 'buttons' },
       button('Copy', `resume command for ${s.title}`, (e) => copy(e.currentTarget, s.command), 'copy'),
-      button('Edit', s.title, () => openEdit(s)),
-      button('Delete', s.title, () => openDelete(s))));
+      ...(s.mine
+        ? [button('Edit', s.title, () => openEdit(s)), button('Delete', s.title, () => openDelete(s))]
+        : [button('Edit notes', `for ${s.title}`, () => openEdit(s))])));
 }
 
 function show(newId) {
   const q = $('q').value.trim().toLowerCase();
   const words = q.split(/[\s,]+/).filter(Boolean);
-  const found = sessions.filter((s) => words.every((w) => matches(s, w)));
+  const whose = document.querySelector('[name=whose]:checked').value;
+  const found = sessions.filter((s) => (whose === 'all' || s[whose]) && words.every((w) => matches(s, w)));
   const months = new Map();
   for (const s of found) months.set(s.month, [...(months.get(s.month) || []), s]);
   $('log').className = found.length ? '' : 'empty';
@@ -90,14 +108,16 @@ function show(newId) {
   if (!found.length) {
     $('log').append(el('p', { className: 'none' }, q
       ? `Nothing matches "${q}". Try part of a name, a session ID, or a date like 2026-12-29.`
-      : 'No sessions yet. Add your first one above.'));
+      : whose === 'all' ? 'No sessions yet. Add your first one above.' : 'No sessions here yet.'));
   }
   const count = `${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`;
-  $('status').textContent = q ? `${found.length} of ${count}` : count;
+  $('status').textContent = found.length < sessions.length ? `${found.length} of ${count}` : count;
 }
 
 async function load(newId) {
   sessions = (await api('GET')).sessions.map(describe);
+  $('whose').hidden = !sessions.some((s) => s.shared);
+  if ($('whose').hidden) document.querySelector('[name=whose]').checked = true;
   show(newId);
 }
 
@@ -124,6 +144,10 @@ function openEdit(s) {
   $('edit-title').value = s.title;
   $('edit-session').value = s.session_id;
   $('edit-folder').value = s.folder;
+  $('edit-notes').value = s.notes;
+  $('edit-shared').checked = Boolean(s.shared);
+  $('edit-heading').textContent = s.mine ? 'Edit session' : `Notes for ${s.title}`;
+  $('owner-only').hidden = $('share-row').hidden = !s.mine;
   $('edit-error').textContent = '';
   $('edit').showModal();
 }
@@ -155,6 +179,7 @@ const fields = (prefix) => ({
 });
 
 $('q').addEventListener('input', () => show());
+$('whose').addEventListener('change', () => show());
 $('search').addEventListener('submit', (e) => e.preventDefault());
 
 $('add').addEventListener('submit', (e) => {
@@ -162,7 +187,8 @@ $('add').addEventListener('submit', (e) => {
   attempt(e.target.querySelector('button'), 'add-error', async () => {
     const { id } = await api('POST', null, fields(''));
     e.target.reset();
-    $('q').value = '';   // otherwise an active search could hide the new entry
+    $('q').value = '';   // otherwise an active search or filter could hide the new entry
+    document.querySelector('[name=whose]').checked = true;
     await load(id);
     $('title').focus();
   });
@@ -172,7 +198,12 @@ $('edit-cancel').addEventListener('click', () => $('edit').close());
 $('edit-form').addEventListener('submit', (e) => {
   e.preventDefault();
   attempt($('edit-save'), 'edit-error', async () => {
-    await api('PUT', 'id=' + current.id, fields('edit-'));
+    await api('PUT', 'id=' + current.id, {
+      ...fields('edit-'),
+      shared: $('edit-shared').checked,
+      notes: $('edit-notes').value,
+      old_notes: current.notes,
+    });
     $('edit').close();
     await load(current.id);
   });

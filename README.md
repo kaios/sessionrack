@@ -1,6 +1,6 @@
 # SessionRack
 
-A searchable list of your Claude Code sessions, on your own web server. Find a session by name, folder, date or ID, copy its resume command, and pick up where you left off.
+A searchable list of your Claude Code sessions, on your own web server. Find a session by name, folder, date or ID, copy its resume command, and pick up where you left off on the computer it ran on.
 
 ![SessionRack showing a list of saved sessions grouped by month](screenshot.png)
 
@@ -8,6 +8,7 @@ A searchable list of your Claude Code sessions, on your own web server. Find a s
 - One-click copy of the full command, including `cd` to the right project folder
 - Optional: Claude Code adds each session by itself when it ends
 - Personal accounts, each with a private list. Passwords are optional
+- Share a session with your team, with handoff notes so someone else can take over
 - One SQLite file. No database server, build step or outside services
 
 SessionRack is an unofficial project. It is not made by, affiliated with or endorsed by Anthropic.
@@ -60,6 +61,24 @@ Leave the password blank for no password. If the only account has none, SessionR
 
 People can change their own password under **Account** at the bottom of the page.
 
+## Hand work to someone else
+
+Sessions are private until you share them. Choose **Edit** on a session, write **Handoff notes** (what's done, what's left, where the code is), and tick **Share with everyone who has an account here**.
+
+- Everyone with an account on your SessionRack sees shared sessions and can update the notes. That includes accounts without a password.
+- Only the owner can rename, stop sharing or delete a session.
+- Notes are plain text and are not encrypted. Keep passwords and keys out of them.
+
+**Sharing does not copy the conversation.** Claude Code keeps each conversation on the computer it ran on, so the resume command only works there, under the same user account. On another computer, start a new session from the notes.
+
+## Keep sessions from expiring
+
+Claude Code deletes conversations after 30 days by default. SessionRack will still list them, but they can't be resumed. To keep them longer, set the number of days in `~/.claude/settings.json` on each computer that runs Claude Code:
+
+```json
+{ "cleanupPeriodDays": 365 }
+```
+
 ## Save sessions automatically
 
 1. In SessionRack, open **Account** and choose **Make a token**.
@@ -84,7 +103,7 @@ People can change their own password under **Account** at the bottom of the page
 }
 ```
 
-New sessions are named after their folder. Rename them whenever you like: a session that is already listed is left alone. SessionRack stores only the session ID and folder, never your conversation. The token can add sessions but can't read, change or delete them.
+New sessions are named after their folder. Rename them whenever you like: a session that is already listed is left alone. SessionRack stores only the session ID and folder, never your conversation. The token can add sessions but can't read, change or delete them. New sessions are always private.
 
 ## Security
 
